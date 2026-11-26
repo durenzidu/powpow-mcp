@@ -29,8 +29,8 @@ io.github.durenzidu/powpow-mcp
 | [`chatgpt-mcp-profile.mp4`](./assets/chatgpt-mcp-profile.mp4)（20 秒） | 通过工具读取真实账号的公开帖子 |
 | [`chatgpt-mcp-card.png`](./assets/chatgpt-mcp-card.png) | 「PowPow 附近发现」卡片静态图 |
 
-> 工具返回的文案是**纯中文**（详见下方[中国相关说明](#中国相关说明)）——
-> 模型会帮你翻译，但原始 payload 就是中文。
+> 工具名称、描述与参数说明是**英文**；结果摘要和大部分错误消息是**中文**（详见下方
+> [中国相关说明](#中国相关说明)）——模型会帮你转述，原始 payload 保持原语言。
 
 ---
 
@@ -121,8 +121,8 @@ client ID）。
 
 服务支持**未授权发现**：没有账号也能装上、启动、列出 34 个工具、读取地图 widget；
 只有 `tools/call` 需要授权 —— 返回 `401`，带 ASCII 的 `WWW-Authenticate` 挑战头，
-响应体是中文「请先连接 PowPow 账号」。挑战头必须保持 ASCII，标准宿主才能据此触发
-OAuth；中文只放在 body 里。
+响应体是英文「PowPow account is not connected」。例外：极简探测形态的 `tools/list`
+（空 params、无 `Mcp-Name` 头、客户端 UA 为 `node`）也会收到 `401` 挑战，授权后重试即可。
 
 客户端顺着 `401` 的 `resource_metadata` 找到资源元数据，再顺着 `authorization_servers`
 找到授权服务器元数据，自己完成注册并发起授权。拿到有效 token 后 34 个工具全部可用。
@@ -212,8 +212,11 @@ XFF 右起第 2 段，并同时保留原始值供排查。
 
 ## 近期更新
 
+- **2026-11-26 · 网关透传客户端 User-Agent**：此前网关没转发 UA，所有客户端的极简
+  `tools/list` 都被误判为平台探测而返回 `401`；现在只有该平台的探测会收到 `401`，
+  标准客户端恢复匿名列工具。文档同步更正：PKCE 只支持 `S256`，`401` 响应体为英文。
 - **v0.23.7（2026-11-08）· 未授权降级路径上线**：未授权也能装、能启动、工具可见；
-  `tools/call` 仍要求授权，返回 `401` + 中文「请先连接 PowPow 账号」。
+  `tools/call` 仍要求授权，返回 `401`（响应体现已为英文）。
 - **发现层白名单门禁**：只放行 9 个发现类方法，其余方法、未知新方法、
   解析不出 method 的 POST 一律要求授权；中文只进响应体，挑战头保持 ASCII。
 - **匿名限流**：新建独立限流表 + 原子累加 RPC，60 次 / 分钟 / IP，
@@ -280,8 +283,8 @@ supabase functions deploy mcp-server --project-ref <ref> --no-verify-jwt
 - **地理编码走高德（AMap）**，坐标是 **GCJ-02**，不是 WGS-84。服务端**不做转换** ——
   外部传入 GPS(WGS-84) 坐标会有约 **300-600 米**偏差。用 `geocode_place` 工具，
   不要自己传坐标。
-- **工具文案是纯中文**。站点本身有 8 种语言（zh-CN / en / ja / ko / fr / ms / ru / th），
-  但 **MCP 层不读 locale cookie** —— 原始返回值永远是中文，模型会自己翻译。
+- **工具描述是英文，结果摘要是中文**。站点本身有 8 种语言（zh-CN / en / ja / ko / fr / ms / ru / th），
+  但 **MCP 层不读 locale cookie** —— 返回的语言不随站点语言变化，模型会自己转述。
 - 覆盖范围集中在**中国大陆**。帖子**仅支持纯文字**（不能传照片）；
   头像、私信、通知、订阅、支付都不在 MCP 能力范围内。
 

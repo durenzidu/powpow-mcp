@@ -33,8 +33,9 @@ posts and nearby digital humans:
 | [`chatgpt-mcp-profile.mp4`](./assets/chatgpt-mcp-profile.mp4) (20s) | The server reading a real account's public posts through the tools |
 | [`chatgpt-mcp-card.png`](./assets/chatgpt-mcp-card.png) | Still frame of the "PowPow 附近发现" card |
 
-> The tool output is Chinese-only — see [中国相关说明](#a-couple-of-china-specific-notes)
-> below. Models translate it for you; the raw payload stays Chinese.
+> Tool names, descriptions and parameter docs are in English. Result summaries and most
+> error messages are in Chinese; post bodies, names and places are user-written and may be
+> in any language. Models relay them in your language.
 
 ---
 
@@ -125,9 +126,10 @@ request or manage.
 
 The server supports **unauthenticated discovery**: a client can install, start and
 enumerate all 34 tools without an account. Only `tools/call` requires authorization —
-it returns `401` with a `WWW-Authenticate` challenge and a Chinese response body
-asking you to connect your PowPow account. The challenge header stays ASCII so
-standard hosts can start the OAuth flow; the human-readable text lives in the body.
+it returns `401` with a `WWW-Authenticate` challenge and an English response body
+asking you to connect your PowPow account. One exception: a bare probe
+(`tools/list` with empty params, no `Mcp-Name` header, client User-Agent `node`) also
+receives a `401` challenge — complete authorization and retry.
 
 1. The client reads the `401` challenge, then the protected-resource metadata and the
    authorization server metadata.
@@ -219,9 +221,13 @@ Full reference for all 34 tools: **https://global.powpow.online/mcp-docs**
 
 ## Recent changes
 
+- **2026-11-26 — Client User-Agent passthrough.** The gateway now forwards the client's
+  real User-Agent, so the `401` meant for one platform's deployment probe no longer
+  affects other clients: anonymous `tools/list` works again for standard clients.
+  Also corrected the docs: only `S256` PKCE is supported, and the `401` body is English.
 - **v0.23.7 · 2026-11-08 — Unauthenticated discovery.** Clients can install, start
   and list all 34 tools without an account; `tools/call` still requires OAuth and
-  returns `401` with a Chinese "connect your PowPow account" message.
+  returns `401` with an English "PowPow account is not connected" message.
 - **Whitelist gate.** Nine discovery methods are anonymous; everything else, every
   unknown method, and POST bodies with no parseable method default to requiring
   authorization.
